@@ -11,14 +11,19 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- ------------------------------------------------------------
 -- ENUMS (listes de valeurs fermées — décision validée)
 -- ------------------------------------------------------------
+-- Statuts de workflow : liés à la logique applicative, restent des enums fixes.
+-- (ajouter une valeur nécessite une migration ALTER TYPE, ce qui est voulu :
+-- le code doit être mis à jour en même temps pour gérer le nouveau statut)
 CREATE TYPE appy_membership_status        AS ENUM ('active', 'dormant', 'left');
 CREATE TYPE person_org_status             AS ENUM ('active', 'leave', 'maternity_leave', 'ended');
-CREATE TYPE org_role                      AS ENUM ('leader', 'director', 'communications_manager', 'treasurer');
 CREATE TYPE training_session_status       AS ENUM ('planned', 'completed');
-CREATE TYPE training_session_type         AS ENUM ('training', 'workshop', 'workshop_series', 'workshop_session', 'management_meeting');
 CREATE TYPE training_participation_status AS ENUM ('registered', 'attended', 'absent', 'cancelled');
 CREATE TYPE training_participation_role   AS ENUM ('trainer', 'co_trainer', 'facilitator', 'participant');
-CREATE TYPE resource_type                 AS ENUM ('workspace', 'meeting_room', 'training_room', 'desk');
+
+-- resource_type, org_role et training_session_type ne sont PAS des enums :
+-- ce sont de simples catégories descriptives sans comportement applicatif
+-- attaché, donc modélisées en tables de référence éditables depuis
+-- l'interface (voir plus bas : resource_type, org_role_type, training_session_type).
 
 -- ------------------------------------------------------------
 -- 1. ORGANIZATION
@@ -85,12 +90,32 @@ CREATE INDEX ix_org_membership_org    ON organization_membership (organization_i
 CREATE INDEX ix_org_membership_person ON organization_membership (person_id);
 
 -- ------------------------------------------------------------
+-- Table de référence éditable : rôles possibles dans une ONG.
+-- Ajouter une ligne ici = ajouter un rôle depuis l'interface,
+-- sans migration. "code" est la clé stable utilisée par le code ;
+-- "label" est éditable librement. Pour retirer un rôle obsolète,
+-- passer is_active à FALSE plutôt que supprimer la ligne (des
+-- organization_role existants peuvent encore y faire référence).
+-- ------------------------------------------------------------
+CREATE TABLE org_role_type (
+    code       TEXT PRIMARY KEY,
+    label      TEXT NOT NULL,
+    is_active  BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+INSERT INTO org_role_type (code, label) VALUES
+    ('leader', 'Leader'),
+    ('director', 'Directeur'),
+    ('communications_manager', 'Responsable communication'),
+    ('treasurer', 'Trésorier');
+
+-- ------------------------------------------------------------
 -- 5. ORGANIZATION ROLE
 -- ------------------------------------------------------------
 CREATE TABLE organization_role (
     id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_membership_id  UUID NOT NULL REFERENCES organization_membership(id) ON DELETE CASCADE,
-    role                        org_role NOT NULL,
+    role                        TEXT NOT NULL REFERENCES org_role_type(code),
     start_date                  DATE NOT NULL,
     end_date                    DATE,
     CHECK (end_date IS NULL OR end_date >= start_date)
@@ -110,15 +135,48 @@ CREATE TABLE training (
 );
 
 -- ------------------------------------------------------------
+-- Table de référence éditable : types de ressources possibles.
+-- Même logique que org_role_type — ajout depuis l'interface,
+-- is_active plutôt que suppression.
+-- ------------------------------------------------------------
+CREATE TABLE resource_type (
+    code       TEXT PRIMARY KEY,
+    label      TEXT NOT NULL,
+    is_active  BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+INSERT INTO resource_type (code, label) VALUES
+    ('workspace', 'Workspace'),
+    ('meeting_room', 'Meeting room'),
+    ('training_room', 'Training room'),
+    ('desk', 'Table de travail individuelle');
+
+-- ------------------------------------------------------------
 -- RESOURCE (catalogue permanent de salles/espaces — créée avant
 -- TRAINING_SESSION et BOOKING qui en dépendent toutes les deux)
 -- ------------------------------------------------------------
 CREATE TABLE resource (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name          TEXT NOT NULL,
-    type          resource_type NOT NULL,
+    type          TEXT NOT NULL REFERENCES resource_type(code),
     capacity_max  INTEGER NOT NULL CHECK (capacity_max > 0)
 );
+
+-- ------------------------------------------------------------
+-- Table de référence éditable : types de session de formation.
+-- ------------------------------------------------------------
+CREATE TABLE training_session_type (
+    code       TEXT PRIMARY KEY,
+    label      TEXT NOT NULL,
+    is_active  BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+INSERT INTO training_session_type (code, label) VALUES
+    ('training', 'Formation'),
+    ('workshop', 'Atelier'),
+    ('workshop_series', 'Série d''ateliers'),
+    ('workshop_session', 'Session d''atelier'),
+    ('management_meeting', 'Réunion de gestion');
 
 -- ------------------------------------------------------------
 -- 7. TRAINING SESSION
@@ -132,7 +190,7 @@ CREATE TABLE training_session (
     start_date   TIMESTAMPTZ NOT NULL,
     end_date     TIMESTAMPTZ NOT NULL,
     status       training_session_status NOT NULL DEFAULT 'planned',
-    type         training_session_type NOT NULL,
+    type         TEXT NOT NULL REFERENCES training_session_type(code),
     hours        NUMERIC(6,2) GENERATED ALWAYS AS (
                      EXTRACT(EPOCH FROM (end_date - start_date)) / 3600.0
                  ) STORED,

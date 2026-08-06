@@ -57,7 +57,7 @@ Historise la relation entre **une personne précise et une ONG précise** — à
 
 Un ou plusieurs rôles qu'une personne occupe au sein d'une ONG, en simultané si besoin (ex. Trésorier et Directeur en même temps).
 
-**Attributs :** Rôle (Leader, Directeur, Responsable communication, Trésorier), Date début, Date fin.
+**Attributs :** Rôle (liste éditable depuis l'interface — ex. Leader, Directeur, Responsable communication, Trésorier), Date début, Date fin.
 
 **Relations :** appartient à un Rattachement Personne-Organisation.
 
@@ -75,7 +75,7 @@ Un programme de formation proposé par Appy.
 
 Une occurrence planifiée d'une Formation — la date et le lieu concrets où elle a lieu.
 
-**Attributs :** Date début, Date fin, Nombre d'heures (calculé automatiquement), Statut (Planifié / Terminé), Type (Formation / Atelier / Série d'ateliers / Session d'atelier / Réunion de gestion).
+**Attributs :** Date début, Date fin, Nombre d'heures (calculé automatiquement), Statut (Planifié / Terminé), Type (liste éditable depuis l'interface — ex. Formation / Atelier / Série d'ateliers / Session d'atelier / Réunion de gestion).
 
 > Le champ "Lieu" en texte libre disparaît : il devient une vraie relation vers **Ressource**, le même catalogue que celui utilisé par les Bookings. Cette relation est **optionnelle (nullable)**, parce que la donnée n'est pas encore renseignée proprement pour toutes les sessions aujourd'hui — on pourra la compléter progressivement sans bloquer la saisie des sessions dont le lieu n'est pas encore connu.
 
@@ -107,7 +107,7 @@ Chaque année, Appy recueille des indicateurs clés pour chaque Organisation, af
 
 Une salle ou un espace physique appartenant à Appy (workspace, salle de réunion, salle de formation). C'est un **catalogue permanent** : une même Ressource est réutilisée d'un Booking à l'autre dans le temps, avec des caractéristiques fixes.
 
-**Attributs :** Nom, Type (Workspace / Meeting room / Training room / Table de travail individuelle), Capacité max.
+**Attributs :** Nom, Type (liste éditable depuis l'interface — ex. Workspace / Meeting room / Training room / Table de travail individuelle), Capacité max.
 
 > Une table de travail individuelle est simplement une Ressource comme une autre, avec sa propre ligne dans le catalogue et une Capacité max de 1. Le système générique (Nom + Type + Capacité) suffit sans aucune adaptation — c'est justement l'intérêt d'avoir factorisé Ressource plutôt que de coder un cas particulier par type d'espace.
 
@@ -149,7 +149,8 @@ Représente du temps passé à accompagner une ou plusieurs ONG.
 - Chaque fait métier n'existe qu'une seule fois (source de vérité unique).
 - Les relations qui évoluent dans le temps (adhésions, rôles, participations…) sont historisées plutôt qu'écrasées.
 - Les valeurs calculables (durée, éventuellement année) ne sont jamais stockées en double — elles se déduisent des dates/heures sources.
-- Les listes de valeurs fermées (Rôle, Statut, Type de Session, Type de Ressource, Type de Booking, etc.) sont des **enums fixes** : des valeurs figées dans le modèle, pas des tables de référence que l'équipe pourrait faire évoluer sans redéploiement.
+- Les statuts de workflow fermés (Statut d'adhésion, Statut de participation à une formation, Statut d'une Session) sont des **enums fixes** : la logique applicative dépend de leur valeur exacte, les changer nécessite une évolution du code, pas juste une saisie.
+- Les listes descriptives (Type de Ressource, Rôle dans l'Organisation, Type de Session de Formation) sont des **tables de référence éditables** (code + libellé + actif) : l'équipe peut en ajouter depuis l'interface sans redéploiement, parce que ce sont de simples catégories sans comportement applicatif spécifique attaché.
 - Le modèle représente la réalité métier d'Appy et reste indépendant de toute implémentation technique (base de données, API, interface).
 
 ## Prochaine étape proposée

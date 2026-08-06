@@ -73,19 +73,27 @@ passe `root`.
 
 ## Stack et conventions de code
 
-*À compléter une fois la stack choisie (voir l'interview de cadrage dans
-SPEC.md) : framework, gestionnaire de paquets, conventions de nommage,
-commandes de lint/build/test.*
+- Next.js (App Router) + TypeScript. Composants serveur par défaut ; ne
+  passer un composant en client (`"use client"`) que s'il a besoin
+  d'interactivité côté navigateur.
+- Prisma comme ORM, mappé sur `appy-schema.sql` — ne pas modifier le schéma
+  de base directement, passer par une migration Prisma.
+- Auth.js (NextAuth), fournisseur Credentials, comptes individuels. Pas de
+  compte partagé.
+- Tailwind CSS + shadcn/ui pour les composants.
+- Interface entièrement en français (labels, messages d'erreur, etc.).
+- Hébergement : Vercel + Neon (Postgres managé).
 
 ## Tests
 
 *À compléter une fois l'outil de test choisi. En attendant : toute
 fonctionnalité touchant aux règles ci-dessus doit être vérifiée contre la
-base de test (`appy-test-db`), pas seulement contre l'interface.*
+base de test (`appy_db`), pas seulement contre l'interface.*
 
 ## Migrations
 
 Ne jamais exécuter `appy-schema.sql` à la main sur une base contenant déjà
-des données réelles. Une fois le schéma stabilisé, passer par un outil de
-migration versionné (Flyway, Alembic, Prisma Migrate...) — à choisir avec
-la stack.
+des données réelles. Une fois le schéma initial repris dans Prisma, toute
+évolution passe par `npx prisma migrate dev` (local) puis
+`npx prisma migrate deploy` (production) — jamais de modification manuelle
+du schéma en base.

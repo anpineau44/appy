@@ -1,0 +1,395 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------
+// Auth — not part of the Appy business model (see
+// appy-modele-de-donnees.md). Individual accounts for the Appy
+// team, used only by Auth.js Credentials provider.
+// ------------------------------------------------------------
+model AppUser {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("app_user")
+}
+
+// ------------------------------------------------------------
+// 1. ORGANIZATION
+// ------------------------------------------------------------
+model Organization {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String
+  officialName       String?   @map("official_name")
+  officialNameAbbr   String?   @map("official_name_abbr")
+  englishName        String?   @map("english_name")
+  creationDate       DateTime? @map("creation_date") @db.Date
+  isPublicBenefit    Boolean   @default(false) @map("is_public_benefit")
+  isNonProfit        Boolean   @default(false) @map("is_non_profit")
+  registrationNumber String?   @map("registration_number")
+  taxId              String?   @map("tax_id")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  membershipStatuses     OrganizationMembershipStatus[]
+  memberships            OrganizationMembership[]
+  annualImpacts          AnnualImpact[]
+  bookingOrganizations   BookingOrganization[]
+  consultingOrganizations ConsultingOrganization[]
+  consultingOrganizers   ConsultingOrganizer[]
+  trainingParticipations TrainingParticipation[]
+
+  @@map("organization")
+}
+
+// ------------------------------------------------------------
+// 2. ORGANIZATION MEMBERSHIP STATUS (Organization <-> Appy)
+// ------------------------------------------------------------
+model OrganizationMembershipStatus {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  status         AppyMembershipStatus
+  startDate      DateTime              @map("start_date") @db.Date
+  endDate        DateTime?             @map("end_date") @db.Date
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("organization_membership_status")
+}
+
+// ------------------------------------------------------------
+// 3. PERSON
+// ------------------------------------------------------------
+model Person {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  firstName String   @map("first_name")
+  lastName  String   @map("last_name")
+  email     String?
+  phone     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  memberships             OrganizationMembership[]
+  bookingParticipants     BookingParticipant[]
+  consultingOrganizers    ConsultingOrganizer[]
+  consultingParticipants  ConsultingParticipant[]
+  trainingParticipations  TrainingParticipation[]
+
+  @@map("person")
+}
+
+// ------------------------------------------------------------
+// 4. ORGANIZATION MEMBERSHIP (Person <-> Organization)
+// ------------------------------------------------------------
+model OrganizationMembership {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  personId       String           @map("person_id") @db.Uuid
+  status         PersonOrgStatus
+  startDate      DateTime         @map("start_date") @db.Date
+  endDate        DateTime?        @map("end_date") @db.Date
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  person       Person             @relation(fields: [personId], references: [id], onDelete: Cascade)
+  roles        OrganizationRole[]
+
+  @@map("organization_membership")
+}
+
+// ------------------------------------------------------------
+// Reference table: roles available within an org.
+// ------------------------------------------------------------
+model OrgRoleType {
+  code     String  @id
+  label    String
+  isActive Boolean @default(true) @map("is_active")
+
+  organizationRoles OrganizationRole[]
+
+  @@map("org_role_type")
+}
+
+// ------------------------------------------------------------
+// 5. ORGANIZATION ROLE
+// ------------------------------------------------------------
+model OrganizationRole {
+  id                        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationMembershipId String    @map("organization_membership_id") @db.Uuid
+  role                      String
+  startDate                 DateTime  @map("start_date") @db.Date
+  endDate                   DateTime? @map("end_date") @db.Date
+
+  membership OrganizationMembership @relation(fields: [organizationMembershipId], references: [id], onDelete: Cascade)
+  roleType   OrgRoleType            @relation(fields: [role], references: [code])
+
+  @@map("organization_role")
+}
+
+// ------------------------------------------------------------
+// 6. TRAINING (out of scope this iteration — kept for schema parity)
+// ------------------------------------------------------------
+model Training {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  theme       String?
+  description String?
+  totalPrice  Decimal? @map("total_price") @db.Decimal(12, 2)
+
+  sessions TrainingSession[]
+
+  @@map("training")
+}
+
+model ResourceType {
+  code     String  @id
+  label    String
+  isActive Boolean @default(true) @map("is_active")
+
+  resources Resource[]
+
+  @@map("resource_type")
+}
+
+model Resource {
+  id          String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  type        String
+  capacityMax Int    @map("capacity_max")
+
+  resourceType      ResourceType       @relation(fields: [type], references: [code])
+  bookings          Booking[]
+  trainingSessions  TrainingSession[]
+
+  @@map("resource")
+}
+
+model TrainingSessionType {
+  code     String  @id
+  label    String
+  isActive Boolean @default(true) @map("is_active")
+
+  trainingSessions TrainingSession[]
+
+  @@map("training_session_type")
+}
+
+// ------------------------------------------------------------
+// 7. TRAINING SESSION (out of scope this iteration)
+// ------------------------------------------------------------
+model TrainingSession {
+  id         String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trainingId String                 @map("training_id") @db.Uuid
+  resourceId String?                @map("resource_id") @db.Uuid
+  startDate  DateTime               @map("start_date") @db.Timestamptz(6)
+  endDate    DateTime               @map("end_date") @db.Timestamptz(6)
+  status     TrainingSessionStatus  @default(planned)
+  type       String
+  /// Generated column (computed by Postgres) — never write to this field.
+  hours      Decimal?               @default(dbgenerated("(EXTRACT(epoch FROM (end_date - start_date)) / 3600.0)")) @db.Decimal(6, 2)
+
+  training      Training                 @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  resource      Resource?                @relation(fields: [resourceId], references: [id])
+  sessionType   TrainingSessionType      @relation(fields: [type], references: [code])
+  participations TrainingParticipation[]
+
+  @@map("training_session")
+}
+
+// ------------------------------------------------------------
+// 8. TRAINING PARTICIPATION (out of scope this iteration)
+// ------------------------------------------------------------
+model TrainingParticipation {
+  id                 String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trainingSessionId String                        @map("training_session_id") @db.Uuid
+  personId           String                       @map("person_id") @db.Uuid
+  organizationId     String                       @map("organization_id") @db.Uuid
+  registrationDate   DateTime                     @default(dbgenerated("CURRENT_DATE")) @map("registration_date") @db.Date
+  status             TrainingParticipationStatus  @default(registered)
+  role               TrainingParticipationRole
+
+  trainingSession TrainingSession @relation(fields: [trainingSessionId], references: [id], onDelete: Cascade)
+  person          Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([trainingSessionId, personId, role])
+  @@map("training_participation")
+}
+
+// ------------------------------------------------------------
+// 9. ANNUAL IMPACT (out of scope this iteration)
+// ------------------------------------------------------------
+model AnnualImpact {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String   @map("organization_id") @db.Uuid
+  startDate              DateTime @map("start_date") @db.Date
+  endDate                DateTime @map("end_date") @db.Date
+  totalRevenue           Decimal? @map("total_revenue") @db.Decimal(14, 2)
+  privateDonations       Decimal? @map("private_donations") @db.Decimal(14, 2)
+  corporateDonations     Decimal? @map("corporate_donations") @db.Decimal(14, 2)
+  earnedRevenue          Decimal? @map("earned_revenue") @db.Decimal(14, 2)
+  grants                 Decimal? @db.Decimal(14, 2)
+  employees              Int?
+  monthlyWorkingHours    Decimal? @map("monthly_working_hours") @db.Decimal(10, 2)
+  volunteers             Int?
+  monthlyVolunteerHours  Decimal? @map("monthly_volunteer_hours") @db.Decimal(10, 2)
+  directBeneficiaries    Int?     @map("direct_beneficiaries")
+  indirectBeneficiaries  Int?     @map("indirect_beneficiaries")
+  appyContribution       Boolean  @map("appy_contribution")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("annual_impact")
+}
+
+// ------------------------------------------------------------
+// 11. BOOKING (out of scope this iteration)
+// ------------------------------------------------------------
+model Booking {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  name       String
+  startDate  DateTime @map("start_date") @db.Date
+  startTime  DateTime @map("start_time") @db.Time(6)
+  endDate    DateTime @map("end_date") @db.Date
+  endTime    DateTime @map("end_time") @db.Time(6)
+  notes      String?
+  /// Generated column (computed by Postgres) — never write to this field.
+  durationMinutes Int? @default(dbgenerated("((EXTRACT(epoch FROM ((end_date + end_time) - (start_date + start_time))) / (60)::numeric))::integer")) @map("duration_minutes")
+
+  resource     Resource              @relation(fields: [resourceId], references: [id])
+  organizations BookingOrganization[]
+  participants BookingParticipant[]
+
+  @@map("booking")
+}
+
+model BookingOrganization {
+  bookingId      String @map("booking_id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+
+  booking      Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, organizationId])
+  @@map("booking_organization")
+}
+
+model BookingParticipant {
+  bookingId     String  @map("booking_id") @db.Uuid
+  personId      String  @map("person_id") @db.Uuid
+  isResponsible Boolean @default(false) @map("is_responsible")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  person  Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([bookingId, personId])
+  @@map("booking_participant")
+}
+
+// ------------------------------------------------------------
+// 12. CONSULTING (out of scope this iteration)
+// ------------------------------------------------------------
+model Consulting {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  startDate        DateTime @map("start_date") @db.Timestamptz(6)
+  endDate          DateTime @map("end_date") @db.Timestamptz(6)
+  durationMinutes  Int      @map("duration_minutes")
+  category         String?
+  details          String?
+
+  organizations ConsultingOrganization[]
+  organizers    ConsultingOrganizer[]
+  participants  ConsultingParticipant[]
+
+  @@map("consulting")
+}
+
+model ConsultingOrganization {
+  consultingId   String @map("consulting_id") @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+
+  consulting   Consulting   @relation(fields: [consultingId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([consultingId, organizationId])
+  @@map("consulting_organization")
+}
+
+model ConsultingOrganizer {
+  consultingId              String  @map("consulting_id") @db.Uuid
+  personId                  String  @map("person_id") @db.Uuid
+  representsAppy            Boolean @default(false) @map("represents_appy")
+  representsOrganizationId String? @map("represents_organization_id") @db.Uuid
+
+  consulting              Consulting    @relation(fields: [consultingId], references: [id], onDelete: Cascade)
+  person                   Person        @relation(fields: [personId], references: [id], onDelete: Cascade)
+  representsOrganization Organization? @relation(fields: [representsOrganizationId], references: [id])
+
+  @@id([consultingId, personId])
+  @@map("consulting_organizer")
+}
+
+model ConsultingParticipant {
+  consultingId String @map("consulting_id") @db.Uuid
+  personId     String @map("person_id") @db.Uuid
+
+  consulting Consulting @relation(fields: [consultingId], references: [id], onDelete: Cascade)
+  person     Person     @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([consultingId, personId])
+  @@map("consulting_participant")
+}
+
+// ------------------------------------------------------------
+// ENUMS
+// ------------------------------------------------------------
+enum AppyMembershipStatus {
+  active
+  dormant
+  left
+
+  @@map("appy_membership_status")
+}
+
+enum PersonOrgStatus {
+  active
+  leave
+  maternity_leave
+  ended
+
+  @@map("person_org_status")
+}
+
+enum TrainingParticipationRole {
+  trainer
+  co_trainer
+  facilitator
+  participant
+
+  @@map("training_participation_role")
+}
+
+enum TrainingParticipationStatus {
+  registered
+  attended
+  absent
+  cancelled
+
+  @@map("training_participation_status")
+}
+
+enum TrainingSessionStatus {
+  planned
+  completed
+
+  @@map("training_session_status")
+}

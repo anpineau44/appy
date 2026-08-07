@@ -49,7 +49,7 @@ export const closeDateSchema = z.object({
 });
 
 export const membershipSchema = z.object({
-  personId: z.string().uuid("Select a person"),
+  personId: z.string().min(1, "Select a person"),
   status: z.enum(["active", "leave", "maternity_leave", "ended"]),
   startDate: z.string().min(1, "Start date is required"),
 });

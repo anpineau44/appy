@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,13 @@ export function PersonForm({
   person?: Person;
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
+  // Controlled so a validation error doesn't wipe what the user typed — React
+  // resets uncontrolled fields after every <form action> submission, even
+  // when the action reports a business error rather than throwing.
+  const [firstName, setFirstName] = useState(person?.firstName ?? "");
+  const [lastName, setLastName] = useState(person?.lastName ?? "");
+  const [email, setEmail] = useState(person?.email ?? "");
+  const [phone, setPhone] = useState(person?.phone ?? "");
 
   return (
     <form action={formAction} className="max-w-xl space-y-6">
@@ -32,23 +39,41 @@ export function PersonForm({
             id="firstName"
             name="firstName"
             required
-            defaultValue={person?.firstName}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="lastName">Last name *</Label>
-          <Input id="lastName" name="lastName" required defaultValue={person?.lastName} />
+          <Input
+            id="lastName"
+            name="lastName"
+            required
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+          />
         </div>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" defaultValue={person?.email ?? ""} />
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="phone">Phone</Label>
-        <Input id="phone" name="phone" defaultValue={person?.phone ?? ""} />
+        <Input
+          id="phone"
+          name="phone"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
       </div>
 
       <Button type="submit" disabled={pending}>

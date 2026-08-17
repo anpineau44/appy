@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,26 @@ export function OrganizationForm({
   organization?: Organization;
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
+  // Controlled so a validation error doesn't wipe what the user typed — React
+  // resets uncontrolled fields after every <form action> submission, even
+  // when the action reports a business error rather than throwing.
+  const [name, setName] = useState(organization?.name ?? "");
+  const [officialName, setOfficialName] = useState(organization?.officialName ?? "");
+  const [officialNameAbbr, setOfficialNameAbbr] = useState(
+    organization?.officialNameAbbr ?? "",
+  );
+  const [englishName, setEnglishName] = useState(organization?.englishName ?? "");
+  const [creationDate, setCreationDate] = useState(
+    toDateInputValue(organization?.creationDate),
+  );
+  const [registrationNumber, setRegistrationNumber] = useState(
+    organization?.registrationNumber ?? "",
+  );
+  const [taxId, setTaxId] = useState(organization?.taxId ?? "");
+  const [isPublicBenefit, setIsPublicBenefit] = useState(
+    organization?.isPublicBenefit ?? false,
+  );
+  const [isNonProfit, setIsNonProfit] = useState(organization?.isNonProfit ?? false);
 
   return (
     <form action={formAction} className="max-w-2xl space-y-6">
@@ -33,7 +53,13 @@ export function OrganizationForm({
 
       <div className="space-y-2">
         <Label htmlFor="name">Name *</Label>
-        <Input id="name" name="name" required defaultValue={organization?.name} />
+        <Input
+          id="name"
+          name="name"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -42,7 +68,8 @@ export function OrganizationForm({
           <Input
             id="officialName"
             name="officialName"
-            defaultValue={organization?.officialName ?? ""}
+            value={officialName}
+            onChange={(e) => setOfficialName(e.target.value)}
           />
         </div>
         <div className="space-y-2">
@@ -50,7 +77,8 @@ export function OrganizationForm({
           <Input
             id="officialNameAbbr"
             name="officialNameAbbr"
-            defaultValue={organization?.officialNameAbbr ?? ""}
+            value={officialNameAbbr}
+            onChange={(e) => setOfficialNameAbbr(e.target.value)}
           />
         </div>
       </div>
@@ -61,7 +89,8 @@ export function OrganizationForm({
           <Input
             id="englishName"
             name="englishName"
-            defaultValue={organization?.englishName ?? ""}
+            value={englishName}
+            onChange={(e) => setEnglishName(e.target.value)}
           />
         </div>
         <div className="space-y-2">
@@ -70,7 +99,8 @@ export function OrganizationForm({
             id="creationDate"
             name="creationDate"
             type="date"
-            defaultValue={toDateInputValue(organization?.creationDate)}
+            value={creationDate}
+            onChange={(e) => setCreationDate(e.target.value)}
           />
         </div>
       </div>
@@ -81,12 +111,18 @@ export function OrganizationForm({
           <Input
             id="registrationNumber"
             name="registrationNumber"
-            defaultValue={organization?.registrationNumber ?? ""}
+            value={registrationNumber}
+            onChange={(e) => setRegistrationNumber(e.target.value)}
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="taxId">Tax ID</Label>
-          <Input id="taxId" name="taxId" defaultValue={organization?.taxId ?? ""} />
+          <Input
+            id="taxId"
+            name="taxId"
+            value={taxId}
+            onChange={(e) => setTaxId(e.target.value)}
+          />
         </div>
       </div>
 
@@ -95,7 +131,8 @@ export function OrganizationForm({
           <Checkbox
             id="isPublicBenefit"
             name="isPublicBenefit"
-            defaultChecked={organization?.isPublicBenefit}
+            checked={isPublicBenefit}
+            onCheckedChange={(checked) => setIsPublicBenefit(checked === true)}
           />
           <Label htmlFor="isPublicBenefit" className="font-normal">
             Public benefit status
@@ -105,7 +142,8 @@ export function OrganizationForm({
           <Checkbox
             id="isNonProfit"
             name="isNonProfit"
-            defaultChecked={organization?.isNonProfit}
+            checked={isNonProfit}
+            onCheckedChange={(checked) => setIsNonProfit(checked === true)}
           />
           <Label htmlFor="isNonProfit" className="font-normal">
             Non-profit status

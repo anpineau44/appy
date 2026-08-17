@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,6 +24,9 @@ export function AddRoleDialog({
   organizationId: string;
   roleTypes: { code: string; label: string }[];
 }) {
+  const roleItems = roleTypes.map((r) => ({ value: r.code, label: r.label }));
+  const [startDate, setStartDate] = useState(today());
+
   return (
     <ActionDialog
       triggerLabel="Add role"
@@ -34,7 +38,7 @@ export function AddRoleDialog({
     >
       <div className="space-y-2">
         <Label htmlFor="role">Role</Label>
-        <Select name="role">
+        <Select name="role" items={roleItems}>
           <SelectTrigger id="role" className="w-full">
             <SelectValue placeholder="Select a role" />
           </SelectTrigger>
@@ -49,7 +53,14 @@ export function AddRoleDialog({
       </div>
       <div className="space-y-2">
         <Label htmlFor="startDate">Start date</Label>
-        <Input id="startDate" name="startDate" type="date" defaultValue={today()} required />
+        <Input
+          id="startDate"
+          name="startDate"
+          type="date"
+          required
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+        />
       </div>
     </ActionDialog>
   );
@@ -62,6 +73,8 @@ export function CloseRoleDialog({
   id: string;
   organizationId: string;
 }) {
+  const [endDate, setEndDate] = useState(today());
+
   return (
     <ActionDialog
       triggerLabel="End"
@@ -73,7 +86,14 @@ export function CloseRoleDialog({
     >
       <div className="space-y-2">
         <Label htmlFor="endDate">End date</Label>
-        <Input id="endDate" name="endDate" type="date" defaultValue={today()} required />
+        <Input
+          id="endDate"
+          name="endDate"
+          type="date"
+          required
+          value={endDate}
+          onChange={(e) => setEndDate(e.target.value)}
+        />
       </div>
     </ActionDialog>
   );

@@ -10,6 +10,7 @@ import {
   closeDateSchema,
   membershipSchema,
   roleSchema,
+  annualImpactSchema,
 } from "@/lib/validation";
 
 export type ActionState = { error: string | null };
@@ -189,6 +190,74 @@ export async function closeMembership(
 
   revalidatePath(`/organizations/${organizationId}`);
   return { error: null };
+}
+
+function extractAnnualImpact(formData: FormData) {
+  return annualImpactSchema.safeParse({
+    startDate: formData.get("startDate"),
+    endDate: formData.get("endDate"),
+    totalRevenue: formData.get("totalRevenue"),
+    privateDonations: formData.get("privateDonations"),
+    corporateDonations: formData.get("corporateDonations"),
+    earnedRevenue: formData.get("earnedRevenue"),
+    grants: formData.get("grants"),
+    employees: formData.get("employees"),
+    monthlyWorkingHours: formData.get("monthlyWorkingHours"),
+    volunteers: formData.get("volunteers"),
+    monthlyVolunteerHours: formData.get("monthlyVolunteerHours"),
+    directBeneficiaries: formData.get("directBeneficiaries"),
+    indirectBeneficiaries: formData.get("indirectBeneficiaries"),
+    appyContribution: toBool(formData, "appyContribution"),
+  });
+}
+
+export async function createAnnualImpact(
+  organizationId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = extractAnnualImpact(formData);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid data" };
+  }
+  const d = parsed.data;
+
+  await prisma.annualImpact.create({
+    data: {
+      organizationId,
+      ...d,
+      startDate: new Date(d.startDate),
+      endDate: new Date(d.endDate),
+    },
+  });
+
+  revalidatePath(`/organizations/${organizationId}`);
+  redirect(`/organizations/${organizationId}`);
+}
+
+export async function updateAnnualImpact(
+  id: string,
+  organizationId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = extractAnnualImpact(formData);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid data" };
+  }
+  const d = parsed.data;
+
+  await prisma.annualImpact.update({
+    where: { id },
+    data: {
+      ...d,
+      startDate: new Date(d.startDate),
+      endDate: new Date(d.endDate),
+    },
+  });
+
+  revalidatePath(`/organizations/${organizationId}`);
+  redirect(`/organizations/${organizationId}`);
 }
 
 export async function addRole(

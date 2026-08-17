@@ -30,6 +30,30 @@ export default async function AppLayout({
               >
                 Persons
               </Link>
+              <Link
+                href="/resources"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Resources
+              </Link>
+              <Link
+                href="/bookings"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Bookings
+              </Link>
+              <Link
+                href="/trainings"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Trainings
+              </Link>
+              <Link
+                href="/consulting"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Consulting
+              </Link>
             </nav>
           </div>
           <div className="flex items-center gap-4 text-sm">

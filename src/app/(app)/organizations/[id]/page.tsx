@@ -46,6 +46,7 @@ export default async function OrganizationDetailPage({
           },
         },
       },
+      annualImpacts: { orderBy: { startDate: "desc" } },
     },
   });
 
@@ -201,6 +202,66 @@ export default async function OrganizationDetailPage({
             </p>
           )}
         </div>
+      </section>
+
+      <Separator />
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-medium">Annual impact reports</h2>
+          <Link
+            href={`/organizations/${organization.id}/impact/new`}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Add report
+          </Link>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Period</TableHead>
+              <TableHead>Total revenue</TableHead>
+              <TableHead>Direct beneficiaries</TableHead>
+              <TableHead>Appy contribution</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {organization.annualImpacts.map((report) => (
+              <TableRow key={report.id}>
+                <TableCell>
+                  {formatDate(report.startDate)} → {formatDate(report.endDate)}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {report.totalRevenue != null ? String(report.totalRevenue) : "—"}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {report.directBeneficiaries ?? "—"}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={report.appyContribution ? "default" : "outline"}>
+                    {report.appyContribution ? "Yes" : "No"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Link
+                    href={`/organizations/${organization.id}/impact/${report.id}/edit`}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}
+                  >
+                    Edit
+                  </Link>
+                </TableCell>
+              </TableRow>
+            ))}
+            {organization.annualImpacts.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  No annual impact reports yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </section>
     </div>
   );

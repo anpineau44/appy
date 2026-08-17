@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,6 +15,13 @@ import { addMembership, closeMembership } from "../actions";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+const MEMBERSHIP_STATUS_ITEMS = [
+  { value: "active", label: "Active" },
+  { value: "leave", label: "On leave" },
+  { value: "maternity_leave", label: "Maternity leave" },
+  { value: "ended", label: "Ended" },
+];
+
 export function AddMembershipDialog({
   organizationId,
   persons,
@@ -21,6 +29,12 @@ export function AddMembershipDialog({
   organizationId: string;
   persons: { id: string; firstName: string; lastName: string }[];
 }) {
+  const personItems = persons.map((p) => ({
+    value: p.id,
+    label: `${p.firstName} ${p.lastName}`,
+  }));
+  const [startDate, setStartDate] = useState(today());
+
   return (
     <ActionDialog
       triggerLabel="Attach person"
@@ -31,7 +45,7 @@ export function AddMembershipDialog({
     >
       <div className="space-y-2">
         <Label htmlFor="personId">Person</Label>
-        <Select name="personId">
+        <Select name="personId" items={personItems}>
           <SelectTrigger id="personId" className="w-full">
             <SelectValue placeholder="Select a person" />
           </SelectTrigger>
@@ -46,7 +60,7 @@ export function AddMembershipDialog({
       </div>
       <div className="space-y-2">
         <Label htmlFor="status">Status</Label>
-        <Select name="status" defaultValue="active">
+        <Select name="status" defaultValue="active" items={MEMBERSHIP_STATUS_ITEMS}>
           <SelectTrigger id="status" className="w-full">
             <SelectValue />
           </SelectTrigger>
@@ -60,7 +74,14 @@ export function AddMembershipDialog({
       </div>
       <div className="space-y-2">
         <Label htmlFor="startDate">Start date</Label>
-        <Input id="startDate" name="startDate" type="date" defaultValue={today()} required />
+        <Input
+          id="startDate"
+          name="startDate"
+          type="date"
+          required
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+        />
       </div>
     </ActionDialog>
   );
@@ -73,6 +94,8 @@ export function CloseMembershipDialog({
   id: string;
   organizationId: string;
 }) {
+  const [endDate, setEndDate] = useState(today());
+
   return (
     <ActionDialog
       triggerLabel="End"
@@ -84,7 +107,14 @@ export function CloseMembershipDialog({
     >
       <div className="space-y-2">
         <Label htmlFor="endDate">End date</Label>
-        <Input id="endDate" name="endDate" type="date" defaultValue={today()} required />
+        <Input
+          id="endDate"
+          name="endDate"
+          type="date"
+          required
+          value={endDate}
+          onChange={(e) => setEndDate(e.target.value)}
+        />
       </div>
     </ActionDialog>
   );
